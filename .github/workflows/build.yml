@@ -26,9 +26,10 @@ jobs:
           path: |
             ~/.conan2
             ~/.cache/CPM
-          key: zrythm-${{ runner.os }}-${{ hashFiles('conan.lock', 'conanfile.py', 'requirements.txt') }}
+          key: zrythm-v2-${{ runner.os }}-${{ hashFiles('conan.lock', 'conanfile.py', 'requirements.txt') }}
           restore-keys: |
-            zrythm-${{ runner.os }}-
+            zrythm-v2-${{ runner.os }}-
+          save-always: true
 
       - name: Configure and build
         run: |
@@ -54,5 +55,8 @@ jobs:
           conan install . -pr:h gcc_release -pr:b gcc_release --build=missing --lockfile=conan.lock \
             -c tools.system.package_manager:mode=install \
             -c tools.system.package_manager:sudo=True
-          cmake --preset default -DZRYTHM_USER_MANUAL=OFF -DZRYTHM_UNITY_BUILD=ON
+          # PFFFT's upstream Bitbucket URL is gone; use a GitHub mirror.
+          git clone --depth 1 https://github.com/marton78/pffft.git "$RUNNER_TEMP/pffft"
+          cmake --preset default -DZRYTHM_USER_MANUAL=OFF -DZRYTHM_UNITY_BUILD=ON \
+            -DFETCHCONTENT_SOURCE_DIR_PFFFT="$RUNNER_TEMP/pffft"
           cmake --build conanbuild/Release --config Release --parallel 2
