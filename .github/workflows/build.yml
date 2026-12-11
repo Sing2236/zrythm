@@ -1,0 +1,48 @@
+name: build
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - chord-pad-dnd
+
+jobs:
+  linux:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 360
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+          fetch-depth: 1
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Cache Conan and CPM
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.conan2
+            ~/.cache/CPM
+          key: zrythm-${{ runner.os }}-${{ hashFiles('conan.lock', 'conanfile.py', 'requirements.txt') }}
+          restore-keys: |
+            zrythm-${{ runner.os }}-
+
+      - name: Configure and build
+        run: |
+          set -eux
+          sudo apt-get update
+          sudo apt-get install -y build-essential cmake ninja-build
+          python3 -m venv venv
+          . venv/bin/activate
+          pip install -r requirements.txt
+          conan config install conan
+          conan remote remove conan-local-index || true
+          conan remote add conan-local-index "$PWD/ext/conan-center-index"
+          python3 tools/export_conan_recipes.py
+          export CPM_SOURCE_CACHE="$HOME/.cache/CPM"
+          conan install . -pr:h gcc_release -pr:b gcc_release --build=missing --lockfile=conan.lock
+          cmake --preset default -DZRYTHM_USER_MANUAL=OFF -DZRYTHM_UNITY_BUILD=ON
+          cmake --build conanbuild/Release --config Release --parallel 2

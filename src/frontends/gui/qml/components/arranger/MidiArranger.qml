@@ -50,6 +50,27 @@ Arranger {
     return getYAtPitch(obj.pitch);
   }
 
+  // Insert a chord dragged from the chord pad as MIDI notes in the open clip.
+  onCanvasDrop: drop => {
+    if (!drop.formats.includes("application/x-zrythm-chord"))
+      return;
+    if (!root.midiClip)
+      return;
+    try {
+      const payload = JSON.parse(drop.getDataAsString("application/x-zrythm-chord"));
+      const hasBass = !!payload.hasBass;
+      if (!payload || !Number.isFinite(payload.root) || !Number.isFinite(payload.type) || !Number.isFinite(payload.accent) || !Number.isFinite(payload.inversion) || (hasBass && !Number.isFinite(payload.bass)))
+        return;
+      const tickPosition = drop.x / root.ruler.pxPerTick;
+      const localTickPosition = tickPosition - root.midiClip.position.ticks;
+      const basePitch = root.getPitchAtY(drop.y);
+      root.objectCreator.addMidiNotesFromChordFields(root.midiClip, localTickPosition, payload.root, payload.type, payload.accent, hasBass, hasBass ? payload.bass : 0, payload.inversion, basePitch);
+      drop.accept(Qt.CopyAction);
+    } catch (e) {
+      // Malformed MIME data (stale/foreign drag source): ignore silently.
+    }
+  }
+
   function getPitchAtY(y: real): int {
     return midiEditor.getKeyAtY(y);
   }

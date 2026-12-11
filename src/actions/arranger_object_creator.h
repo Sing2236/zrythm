@@ -190,6 +190,24 @@ public:
     double                             startTicks,
     int                                pitch);
 
+  /**
+   * @brief Adds the MIDI notes of the given chord to @p clip at @p startTicks.
+   *
+   * The chord is voiced starting from @p basePitch (0-127).
+   *
+   * @return Number of notes added.
+   */
+  Q_INVOKABLE int addMidiNotesFromChordFields (
+    structure::arrangement::MidiClip * clip,
+    double                             startTicks,
+    dsp::MusicalNote                   rootNote,
+    dsp::ChordType                     chordType,
+    dsp::ChordAccent                   chordAccent,
+    bool                               hasBass,
+    dsp::MusicalNote                   bassNote,
+    int                                inversion,
+    int                                basePitch);
+
   Q_INVOKABLE structure::arrangement::AutomationPoint * addAutomationPoint (
     structure::arrangement::AutomationClip * clip,
     double                                   startTicks,

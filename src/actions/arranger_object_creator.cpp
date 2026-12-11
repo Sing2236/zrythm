@@ -1,9 +1,13 @@
 // SPDX-FileCopyrightText: © 2025-2026 Alexandros Theodotou <alex@zrythm.org>
 // SPDX-License-Identifier: LicenseRef-ZrythmLicense
 
+#include <algorithm>
 #include <cassert>
+#include <cstdint>
+#include <optional>
 #include <stdexcept>
 
+#include "dsp/chord_descriptor.h"
 #include "utils/format_qt.h"
 
 #include "actions/arranger_object_creator.h"
@@ -315,6 +319,33 @@ ArrangerObjectCreator::addMidiNote (
 {
   return add_editor_object<structure::arrangement::MidiNote> (
     *clip, units::ticks (startTicks), pitch);
+}
+
+int
+ArrangerObjectCreator::addMidiNotesFromChordFields (
+  structure::arrangement::MidiClip * clip,
+  double                             startTicks,
+  dsp::MusicalNote                   rootNote,
+  dsp::ChordType                     chordType,
+  dsp::ChordAccent                   chordAccent,
+  bool                               hasBass,
+  dsp::MusicalNote                   bassNote,
+  int                                inversion,
+  int                                basePitch)
+{
+  assert (clip != nullptr);
+  const dsp::ChordDescriptor descr (
+    rootNote, chordType, chordAccent, inversion,
+    hasBass ? std::make_optional (bassNote) : std::nullopt);
+  const auto pitches = descr.getMidiPitches (
+    static_cast<std::uint8_t> (std::clamp (basePitch, 0, 127)));
+  int count = 0;
+  for (const auto pitch : pitches)
+    {
+      addMidiNote (clip, startTicks, static_cast<int> (pitch));
+      ++count;
+    }
+  return count;
 }
 
 structure::arrangement::AutomationPoint *
