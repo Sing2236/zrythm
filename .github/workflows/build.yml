@@ -34,11 +34,15 @@ jobs:
         run: |
           set -eux
           sudo apt-get update
-          sudo apt-get install -y build-essential cmake ninja-build \
+          sudo apt-get install -y build-essential cmake ninja-build gcc-14 g++-14 \
             libegl-dev libegl1-mesa-dev libgl1-mesa-dev \
             libxkbcommon-dev libwayland-dev wayland-protocols \
             libx11-dev libxext-dev libxrandr-dev libxi-dev \
             libxcursor-dev libxinerama-dev
+          sudo update-alternatives --install /usr/bin/gcc gcc /usr/bin/gcc-14 100
+          sudo update-alternatives --install /usr/bin/g++ g++ /usr/bin/g++-14 100
+          export CC=/usr/bin/gcc-14
+          export CXX=/usr/bin/g++-14
           python3 -m venv venv
           . venv/bin/activate
           pip install -r requirements.txt
